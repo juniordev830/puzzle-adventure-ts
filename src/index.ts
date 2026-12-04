@@ -96,14 +96,15 @@ export class GridBoard {
     const goalIndex = goal.y * this.width + goal.x;
     if (startIndex === goalIndex) return [{ x: start.x, y: start.y }];
 
-    const previous = new Int32Array(this.grid.length).fill(-1);
-    const queue = new Int32Array(this.grid.length);
-    previous[startIndex] = startIndex;
+    // Zero marks an unvisited cell. Parent indexes are encoded as index + 1,
+    // avoiding a full-board sentinel fill when the search touches few cells.
+    const previous = new Uint32Array(this.grid.length);
+    const queue = new Uint32Array(this.grid.length);
+    previous[startIndex] = startIndex + 1;
     queue[0] = startIndex;
     let size = 1;
-    for (let index = 0; index < size; index += 1) {
+    search: for (let index = 0; index < size; index += 1) {
       const current = queue[index];
-      if (current === goalIndex) break;
       const x = current % this.width;
       const y = Math.floor(current / this.width);
 
@@ -113,18 +114,20 @@ export class GridBoard {
         if (!this.isValid(nextX, nextY)) continue;
 
         const next = nextY * this.width + nextX;
-        if (this.grid[next] === 0 && previous[next] === -1) {
-          previous[next] = current;
+        if (this.grid[next] === 0 && previous[next] === 0) {
+          previous[next] = current + 1;
+          // First discovery in BFS fixes the shortest path and its tie-break.
+          if (next === goalIndex) break search;
           queue[size] = next;
           size += 1;
         }
       }
     }
 
-    if (previous[goalIndex] === -1) return null;
+    if (previous[goalIndex] === 0) return null;
 
     const path: Point[] = [];
-    for (let cursor = goalIndex; ; cursor = previous[cursor]) {
+    for (let cursor = goalIndex; ; cursor = previous[cursor] - 1) {
       path.push({ x: cursor % this.width, y: Math.floor(cursor / this.width) });
       if (cursor === startIndex) break;
     }

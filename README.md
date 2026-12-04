@@ -65,6 +65,9 @@ Projeto de portfólio em desenvolvimento.
 
 O `GridBoard` agora permite `clearObstacle(x, y)` para remover uma parede e `reachableArea({x, y})` para contar as células livres conectadas a uma posição inicial. Essas operações ajudam a validar níveis e a identificar regiões isoladas antes de publicar um puzzle. Posições inválidas ou bloqueadas retornam 0 em `reachableArea`; limpar uma coordenada inválida não altera o mapa. A busca é iterativa e usa no máximo a quantidade de células do tabuleiro.
 
+
+Use `findPath(início, destino)` para obter o menor caminho, incluindo as duas pontas, ou `null` se não houver rota. A busca para ao descobrir o destino, sem preencher toda a tabela de predecessores antes de começar. Os buffers continuam limitados ao tamanho do tabuleiro.
+
 ## Validação e manutenção
 
 Consulte o [guia técnico de validação](docs/GUIA_DE_VALIDACAO.md) antes de alterar o código: ele reúne os comandos, casos de regressão e limites atuais do projeto.

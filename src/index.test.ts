@@ -129,3 +129,29 @@ describe('GridBoard paths on wide and tall maps', () => {
     assert.deepEqual(path?.[49_999], { x: 0, y: 0 });
   });
 });
+
+describe('GridBoard deterministic shortest paths', () => {
+  test('preserves right-before-down ties on an open map', () => {
+    const board = new GridBoard(4, 4);
+    assert.deepEqual(board.findPath({ x: 0, y: 0 }, { x: 2, y: 2 }), [
+      { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 2, y: 2 },
+    ]);
+  });
+
+  test('reconstructs a path through the first cell when neither endpoint is there', () => {
+    const board = new GridBoard(2, 2);
+    board.setObstacle(1, 1);
+    assert.deepEqual(board.findPath({ x: 1, y: 0 }, { x: 0, y: 1 }), [
+      { x: 1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 1 },
+    ]);
+  });
+
+  test('returns adjacent cells on the largest map without crossing a wall', () => {
+    const board = new GridBoard(1000, 1000);
+    const start = { x: 997, y: 998 };
+    const goal = { x: 998, y: 998 };
+    assert.deepEqual(board.findPath(start, goal), [start, goal]);
+    board.setObstacle(goal.x, goal.y);
+    assert.equal(board.findPath(start, goal), null);
+  });
+});
