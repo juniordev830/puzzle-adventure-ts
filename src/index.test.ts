@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { GridBoard } from './index';
 
 describe('Puzzle Grid Board Tests', () => {
@@ -181,5 +183,19 @@ describe('GridBoard text preview', () => {
     assert.throws(() => board.renderAscii({ x: -1, y: 0 }, goal), RangeError);
     board.setObstacle(goal.x, goal.y);
     assert.throws(() => board.renderAscii(start, goal), RangeError);
+  });
+});
+
+describe('Terminal demo', () => {
+  test('prints the ASCII route only when requested', () => {
+    const script = join(__dirname, 'index.js');
+    const run = (...args: string[]) =>
+      execFileSync(process.execPath, [script, ...args], { encoding: 'utf8' }).trimEnd();
+
+    const setup = '🧩 Puzzle Board setup complete. Obstacle at (2,2): true';
+    assert.equal(run(), setup);
+    assert.equal(run('--ascii'), [
+      setup, 'S****', '....*', '..#.*', '....*', '....G',
+    ].join('\n'));
   });
 });
