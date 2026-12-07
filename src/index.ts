@@ -1,4 +1,5 @@
 const MAX_GRID_CELLS = 1_000_000;
+const MAX_ASCII_CELLS = 10_000;
 const DIRECTIONS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 
 export interface Point {
@@ -83,6 +84,32 @@ export class GridBoard {
       }
     }
     return size;
+  }
+
+  /** Draws the shortest route without modifying the board. */
+  public renderAscii(start: Point, goal: Point): string {
+    if (this.grid.length > MAX_ASCII_CELLS) {
+      throw new RangeError('ASCII map is limited to 10000 cells.');
+    }
+    if (!start || !goal || !this.isValid(start.x, start.y) || !this.isValid(goal.x, goal.y)
+      || this.isObstacle(start.x, start.y) || this.isObstacle(goal.x, goal.y)) {
+      throw new RangeError('Start and goal must be valid unblocked cells.');
+    }
+
+    const cells: string[] = Array.from(this.grid, value => value === 1 ? '#' : '.');
+    for (const point of this.findPath(start, goal) ?? []) {
+      cells[point.y * this.width + point.x] = '*';
+    }
+    const startIndex = start.y * this.width + start.x;
+    const goalIndex = goal.y * this.width + goal.x;
+    cells[startIndex] = 'S';
+    cells[goalIndex] = startIndex === goalIndex ? 'B' : 'G';
+
+    const rows: string[] = [];
+    for (let offset = 0; offset < cells.length; offset += this.width) {
+      rows.push(cells.slice(offset, offset + this.width).join(''));
+    }
+    return rows.join('\n');
   }
 
   /** Returns the shortest four-directional path, or null when no route exists. */

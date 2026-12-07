@@ -68,6 +68,24 @@ O `GridBoard` agora permite `clearObstacle(x, y)` para remover uma parede e `rea
 
 Use `findPath(início, destino)` para obter o menor caminho, incluindo as duas pontas, ou `null` se não houver rota. A busca para ao descobrir o destino, sem preencher toda a tabela de predecessores antes de começar. Os buffers continuam limitados ao tamanho do tabuleiro.
 
+## Prévia do tabuleiro no terminal
+
+```ts
+const board = new GridBoard(3, 3);
+board.setObstacle(1, 1);
+console.log(board.renderAscii({ x: 0, y: 0 }, { x: 2, y: 2 }));
+```
+
+```text
+S**
+.#*
+..G
+```
+
+A [prévia textual](docs/specs/001-renderizacao-ascii.md) desenha a rota sem
+alterar as paredes. Sem caminho, mantém as pontas e as paredes. O limite da
+prévia é 10.000 células; o limite do algoritmo de busca não muda.
+
 ## Validação e manutenção
 
 Consulte o [guia técnico de validação](docs/GUIA_DE_VALIDACAO.md) antes de alterar o código: ele reúne os comandos, casos de regressão e limites atuais do projeto.
