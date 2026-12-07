@@ -162,12 +162,13 @@ export class GridBoard {
   }
 }
 
-export function main(): void {
+export function main(showAscii = false): void {
   const board = new GridBoard(5, 5);
   board.setObstacle(2, 2);
   console.log('🧩 Puzzle Board setup complete. Obstacle at (2,2):', board.isObstacle(2, 2));
+  if (showAscii) console.log(board.renderAscii({ x: 0, y: 0 }, { x: 4, y: 4 }));
 }
 
 if (require.main === module) {
-  main();
+  main(process.argv.slice(2).includes('--ascii'));
 }

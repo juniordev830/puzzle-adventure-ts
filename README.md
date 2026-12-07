@@ -70,6 +70,10 @@ Use `findPath(início, destino)` para obter o menor caminho, incluindo as duas p
 
 ## Prévia do tabuleiro no terminal
 
+Depois de compilar, rode `node dist/index.js --ascii` para ver a rota no
+tabuleiro de demonstração. Sem a opção, o comando mantém a saída resumida.
+Para visualizar outro tabuleiro em TypeScript, use a API:
+
 ```ts
 const board = new GridBoard(3, 3);
 board.setObstacle(1, 1);
