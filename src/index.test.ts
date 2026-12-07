@@ -155,3 +155,31 @@ describe('GridBoard deterministic shortest paths', () => {
     assert.equal(board.findPath(start, goal), null);
   });
 });
+
+describe('GridBoard text preview', () => {
+  test('draws the deterministic shortest route without changing the walls', () => {
+    const board = new GridBoard(3, 3);
+    board.setObstacle(1, 1);
+    assert.equal(board.renderAscii({ x: 0, y: 0 }, { x: 2, y: 2 }), 'S**\n.#*\n..G');
+    assert.equal(board.isObstacle(1, 1), true);
+    assert.equal(board.findPath({ x: 0, y: 0 }, { x: 2, y: 2 })?.length, 5);
+  });
+
+  test('distinguishes unreachable goals and shared endpoints', () => {
+    const board = new GridBoard(3, 1);
+    board.setObstacle(1, 0);
+    assert.equal(board.renderAscii({ x: 0, y: 0 }, { x: 2, y: 0 }), 'S#G');
+    assert.equal(board.renderAscii({ x: 0, y: 0 }, { x: 0, y: 0 }), 'B#.');
+  });
+
+  test('rejects invalid endpoints and enforces the exact display limit', () => {
+    const board = new GridBoard(100, 100);
+    const start = { x: 0, y: 0 };
+    const goal = { x: 99, y: 99 };
+    assert.equal(board.renderAscii(start, goal).split('\n').length, 100);
+    assert.throws(() => new GridBoard(101, 100).renderAscii(start, goal), RangeError);
+    assert.throws(() => board.renderAscii({ x: -1, y: 0 }, goal), RangeError);
+    board.setObstacle(goal.x, goal.y);
+    assert.throws(() => board.renderAscii(start, goal), RangeError);
+  });
+});
