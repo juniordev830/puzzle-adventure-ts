@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { GridBoard } from './index';
 
@@ -198,4 +198,23 @@ describe('Terminal demo', () => {
       setup, 'S****', '....*', '..#.*', '....*', '....G',
     ].join('\n'));
   });
+});
+
+test('terminal help and invalid arguments do not run the demo', () => {
+  const script = join(__dirname, 'index.js');
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+  const usage = 'Usage: node dist/index.js [--ascii | --help]';
+
+  const help = run('--help');
+  assert.equal(help.status, 0);
+  assert.equal(help.stdout.trim(), usage);
+  assert.equal(help.stderr, '');
+
+  for (const args of [['--acii'], ['map.txt'], ['--ascii', '--acii'], ['--ascii', '--ascii']]) {
+    const result = run(...args);
+    assert.equal(result.status, 2, args.join(' '));
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr.trim(), usage);
+  }
 });
