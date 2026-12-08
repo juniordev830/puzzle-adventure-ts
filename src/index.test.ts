@@ -204,7 +204,7 @@ test('terminal help and invalid arguments do not run the demo', () => {
   const script = join(__dirname, 'index.js');
   const run = (...args: string[]) =>
     spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
-  const usage = 'Usage: node dist/index.js [--ascii | --help]';
+  const usage = 'Usage: node dist/index.js [--ascii [map.txt] | --help]';
 
   const help = run('--help');
   assert.equal(help.status, 0);

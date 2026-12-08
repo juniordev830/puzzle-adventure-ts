@@ -1,3 +1,5 @@
+import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
+
 const MAX_GRID_CELLS = 1_000_000;
 const MAX_ASCII_CELLS = 10_000;
 const DIRECTIONS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
@@ -162,6 +164,66 @@ export class GridBoard {
   }
 }
 
+const MAX_ASCII_BYTES = 3 * MAX_ASCII_CELLS; // One symbol plus CRLF per cell.
+
+function readAsciiMap(path: string): string {
+  const buffer = Buffer.alloc(MAX_ASCII_BYTES + 1);
+  let used = 0;
+  try {
+    if (!statSync(path).isFile()) throw new Error('Not a regular file.');
+    const input = openSync(path, 'r');
+    try {
+      if (!fstatSync(input).isFile()) throw new Error('Not a regular file.');
+      while (used < buffer.length) {
+        const count = readSync(input, buffer, used, buffer.length - used, null);
+        if (count === 0) break;
+        used += count;
+      }
+    } finally {
+      closeSync(input);
+    }
+  } catch {
+    throw new Error('Could not read a regular ASCII map file.');
+  }
+  if (used > MAX_ASCII_BYTES) {
+    throw new RangeError('ASCII map file is limited to 30000 bytes.');
+  }
+  return buffer.toString('latin1', 0, used);
+}
+
+function renderImportedMap(input: string): string {
+  const rows = input.replace(/\r\n/g, '\n').split('\n');
+  if (rows.at(-1) === '') rows.pop();
+  const width = rows[0]?.length ?? 0;
+  if (width === 0 || rows.some(row => row.length !== width)) {
+    throw new Error('ASCII map must be a non-empty rectangle.');
+  }
+  if (width * rows.length > MAX_ASCII_CELLS) {
+    throw new RangeError('ASCII map is limited to 10000 cells.');
+  }
+
+  const board = new GridBoard(width, rows.length);
+  let start: Point | undefined;
+  let goal: Point | undefined;
+  for (const [y, row] of rows.entries()) {
+    for (let x = 0; x < width; x += 1) {
+      const tile = row[x];
+      if (tile === '#') board.setObstacle(x, y);
+      else if (tile === 'S' || tile === 'G' || tile === 'B') {
+        if ((tile !== 'G' && start) || (tile !== 'S' && goal)) {
+          throw new Error('ASCII map needs one S and one G, or one B.');
+        }
+        if (tile !== 'G') start = { x, y };
+        if (tile !== 'S') goal = { x, y };
+      } else if (tile !== '.' && tile !== '*') {
+        throw new Error('ASCII map contains an invalid symbol.');
+      }
+    }
+  }
+  if (!start || !goal) throw new Error('ASCII map needs one S and one G, or one B.');
+  return board.renderAscii(start, goal);
+}
+
 export function main(showAscii = false): void {
   const board = new GridBoard(5, 5);
   board.setObstacle(2, 2);
@@ -171,11 +233,18 @@ export function main(showAscii = false): void {
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const usage = 'Usage: node dist/index.js [--ascii | --help]';
+  const usage = 'Usage: node dist/index.js [--ascii [map.txt] | --help]';
   if (args.length === 0) {
     main();
   } else if (args.length === 1 && args[0] === '--ascii') {
     main(true);
+  } else if (args.length === 2 && args[0] === '--ascii' && !args[1].startsWith('-')) {
+    try {
+      console.log(renderImportedMap(readAsciiMap(args[1])));
+    } catch (error) {
+      console.error('Error:', error instanceof Error ? error.message : 'Invalid ASCII map.');
+      process.exitCode = 2;
+    }
   } else if (args.length === 1 && args[0] === '--help') {
     console.log(usage);
   } else {

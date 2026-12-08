@@ -92,6 +92,20 @@ A [prévia textual](docs/specs/001-renderizacao-ascii.md) desenha a rota sem
 alterar as paredes. Sem caminho, mantém as pontas e as paredes. O limite da
 prévia é 10.000 células; o limite do algoritmo de busca não muda.
 
+### Reabrir um mapa local
+
+Rode `node dist/index.js --ascii mapa.txt` para recalcular a rota em um
+mapa retangular salvo em texto. Use `#` para paredes e `.` para células
+livres, com um `S` e um `G` (ou um único `B` se coincidem). Um `*` de
+uma prévia anterior é tratado como célula livre. Aceita LF ou CRLF e
+até 10.000 células em 30.000 bytes.
+
+A saída nesse modo contém apenas o mapa, sem o cabeçalho da demonstração,
+e pode ser reimportada diretamente. Ao copiar da demo `--ascii` sem
+arquivo, salve só as linhas do mapa. Arquivos inválidos retornam 2 sem
+imprimir mapa; o arquivo de origem não é alterado. Veja a
+[especificação da leitura](docs/specs/002-reabrir-mapa-ascii.md).
+
 ## Validação e manutenção
 
 Consulte o [guia técnico de validação](docs/GUIA_DE_VALIDACAO.md) antes de alterar o código: ele reúne os comandos, casos de regressão e limites atuais do projeto.
