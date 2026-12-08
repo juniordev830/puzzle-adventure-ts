@@ -170,5 +170,16 @@ export function main(showAscii = false): void {
 }
 
 if (require.main === module) {
-  main(process.argv.slice(2).includes('--ascii'));
+  const args = process.argv.slice(2);
+  const usage = 'Usage: node dist/index.js [--ascii | --help]';
+  if (args.length === 0) {
+    main();
+  } else if (args.length === 1 && args[0] === '--ascii') {
+    main(true);
+  } else if (args.length === 1 && args[0] === '--help') {
+    console.log(usage);
+  } else {
+    console.error(usage);
+    process.exitCode = 2;
+  }
 }

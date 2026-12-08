@@ -72,6 +72,8 @@ Use `findPath(início, destino)` para obter o menor caminho, incluindo as duas p
 
 Depois de compilar, rode `node dist/index.js --ascii` para ver a rota no
 tabuleiro de demonstração. Sem a opção, o comando mantém a saída resumida.
+Use `node dist/index.js --help` para consultar as opções. Argumentos inválidos
+exibem a sintaxe de uso e encerram com código 2, sem executar a demonstração.
 Para visualizar outro tabuleiro em TypeScript, use a API:
 
 ```ts
