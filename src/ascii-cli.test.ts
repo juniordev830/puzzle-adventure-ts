@@ -65,3 +65,25 @@ test('CLI rejects malformed or oversize ASCII maps without partial stdout', () =
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('CLI checks minimum moves without rendering or changing the map', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'puzzle-check-'));
+  const path = join(dir, 'map.txt');
+  const check = () => spawnSync(process.execPath, [join(__dirname, 'index.js'), '--check', path],
+    { encoding: 'utf8', timeout: 5000 });
+  try {
+    for (const [map, moves] of [['S..\n.#.\n..G', 4], ['S#G', null], ['B', 0]] as const) {
+      writeFileSync(path, map);
+      const result = check();
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), { reachable: moves !== null, moves });
+      assert.equal(readFileSync(path, 'utf8'), map);
+    }
+    writeFileSync(path, 'S?G');
+    const invalid = check();
+    assert.equal(invalid.status, 2);
+    assert.equal(invalid.stdout, '');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

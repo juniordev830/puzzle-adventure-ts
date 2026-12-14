@@ -191,7 +191,7 @@ function readAsciiMap(path: string): string {
   return buffer.toString('latin1', 0, used);
 }
 
-function renderImportedMap(input: string): string {
+function parseAsciiMap(input: string): { board: GridBoard; start: Point; goal: Point } {
   const rows = input.replace(/\r\n/g, '\n').split('\n');
   if (rows.at(-1) === '') rows.pop();
   const width = rows[0]?.length ?? 0;
@@ -221,7 +221,7 @@ function renderImportedMap(input: string): string {
     }
   }
   if (!start || !goal) throw new Error('ASCII map needs one S and one G, or one B.');
-  return board.renderAscii(start, goal);
+  return { board, start, goal };
 }
 
 export function main(showAscii = false): void {
@@ -233,14 +233,20 @@ export function main(showAscii = false): void {
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const usage = 'Usage: node dist/index.js [--ascii [map.txt] | --help]';
+  const usage = 'Usage: node dist/index.js [--ascii [map.txt] | --check map.txt | --help]';
   if (args.length === 0) {
     main();
   } else if (args.length === 1 && args[0] === '--ascii') {
     main(true);
-  } else if (args.length === 2 && args[0] === '--ascii' && !args[1].startsWith('-')) {
+  } else if (args.length === 2 && ['--ascii', '--check'].includes(args[0]) && !args[1].startsWith('-')) {
     try {
-      console.log(renderImportedMap(readAsciiMap(args[1])));
+      const { board, start, goal } = parseAsciiMap(readAsciiMap(args[1]));
+      if (args[0] === '--check') {
+        const route = board.findPath(start, goal);
+        console.log(JSON.stringify({ reachable: route !== null, moves: route === null ? null : route.length - 1 }));
+      } else {
+        console.log(board.renderAscii(start, goal));
+      }
     } catch (error) {
       console.error('Error:', error instanceof Error ? error.message : 'Invalid ASCII map.');
       process.exitCode = 2;

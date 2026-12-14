@@ -106,6 +106,13 @@ arquivo, salve só as linhas do mapa. Arquivos inválidos retornam 2 sem
 imprimir mapa; o arquivo de origem não é alterado. Veja a
 [especificação da leitura](docs/specs/002-reabrir-mapa-ascii.md).
 
+Para validar uma fase sem redesenhar o tabuleiro, use
+`node dist/index.js --check mapa.txt`. O JSON informa se há um caminho
+(`reachable`) e o número mínimo de movimentos (`moves`, ou `null` se não
+houver rota). Com um único `B`, são zero movimentos. Um mapa válido sem
+rota é um resultado normal (código 0); mapas inválidos saem com código 2
+sem JSON. O arquivo original permanece intacto.
+
 ## Validação e manutenção
 
 Consulte o [guia técnico de validação](docs/GUIA_DE_VALIDACAO.md) antes de alterar o código: ele reúne os comandos, casos de regressão e limites atuais do projeto.
