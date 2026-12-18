@@ -45,33 +45,39 @@ npm run build
 └── README.md
 ```
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ## Mapa de arquitetura
 
 ```mermaid
 flowchart TD
-  subgraph interfaces["Entradas em src/index.ts"]
-    Cli("Terminal<br/>--ascii, --check, --area")
-    Biblioteca("Importação TypeScript<br/>GridBoard")
-    Leitura("Leitura e validação<br/>mapa ASCII local")
+  subgraph MAPA["Fluxo do projeto"]
+    subgraph interfaces["Entradas em src/index.ts"]
+      Cli("Terminal<br/>--ascii, --check, --area")
+      Biblioteca("Importação TypeScript<br/>GridBoard")
+      Leitura("Leitura e validação<br/>mapa ASCII local")
+    end
+    subgraph dominio["Regras em src/index.ts"]
+      Grade("Tabuleiro e paredes<br/>GridBoard")
+      Menor("Menor caminho<br/>findPath")
+      Area("Área conectada<br/>reachableArea")
+      Painel("Prévia textual<br/>renderAscii")
+    end
+    Cli -->|lê arquivo quando solicitado| Leitura
+    Leitura -->|cria tabuleiro e define pontas| Grade
+    Biblioteca -->|instancia| Grade
+    Grade -->|calcula rota| Menor
+    Grade -->|conta células alcançáveis| Area
+    Grade -->|desenha grade| Painel
+    Painel -->|reutiliza a rota| Menor
   end
-  subgraph dominio["Regras em src/index.ts"]
-    Grade("Tabuleiro e paredes<br/>GridBoard")
-    Menor("Menor caminho<br/>findPath")
-    Area("Área conectada<br/>reachableArea")
-    Painel("Prévia textual<br/>renderAscii")
-  end
-  Cli -->|lê arquivo quando solicitado| Leitura
-  Leitura -->|cria tabuleiro e define pontas| Grade
-  Biblioteca -->|instancia| Grade
-  Grade -->|calcula rota| Menor
-  Grade -->|conta células alcançáveis| Area
-  Grade -->|desenha grade| Painel
-  Painel -->|reutiliza a rota| Menor
   class Cli,Biblioteca,Leitura entrada
   class Grade,Menor,Area,Painel regras
   classDef entrada fill:#dceafb,stroke:#456d91,color:#122337
   classDef regras fill:#dfefe5,stroke:#41715a,color:#153224
   classDef teste fill:#f5e9d4,stroke:#80663d,color:#332710
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+  style interfaces fill:#eef3ff,stroke:#8b80ad,color:#222440
+  style dominio fill:#e9f4ef,stroke:#8b80ad,color:#222440
 ```
 
 O [arquivo principal](src/index.ts) reúne a CLI e as regras reutilizáveis. A CLI lê mapas locais sem alterá-los; o tabuleiro existe em memória e não depende de servidor. Os [testes da CLI](src/ascii-cli.test.ts) e os [testes do tabuleiro](src/index.test.ts) exercitam as duas entradas.
