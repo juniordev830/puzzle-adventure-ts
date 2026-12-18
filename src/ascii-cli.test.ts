@@ -87,3 +87,26 @@ test('CLI checks minimum moves without rendering or changing the map', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('CLI reports the connected walkable area, excluding walls and isolated cells', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'puzzle-area-'));
+  const path = join(dir, 'map.txt');
+  try {
+    for (const [map, reachableCells] of [['S.G#.\r\n...#.', 6], ['S#G', 1], ['B', 1], ['S' + '.'.repeat(9998) + 'G', 10000]] as const) {
+      writeFileSync(path, map);
+      const result = spawnSync(process.execPath, [join(__dirname, 'index.js'), '--area', path],
+        { encoding: 'utf8', timeout: 5000 });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout), { reachableCells });
+      assert.equal(readFileSync(path, 'utf8'), map);
+    }
+    writeFileSync(path, 'S?G');
+    const invalid = spawnSync(process.execPath, [join(__dirname, 'index.js'), '--area', path],
+      { encoding: 'utf8', timeout: 5000 });
+    assert.equal(invalid.status, 2);
+    assert.equal(invalid.stdout, '');
+    assert.match(invalid.stderr, /^Error:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
