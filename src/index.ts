@@ -233,17 +233,19 @@ export function main(showAscii = false): void {
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const usage = 'Usage: node dist/index.js [--ascii [map.txt] | --check map.txt | --help]';
+  const usage = 'Usage: node dist/index.js [--ascii [map.txt] | --check map.txt | --area map.txt | --help]';
   if (args.length === 0) {
     main();
   } else if (args.length === 1 && args[0] === '--ascii') {
     main(true);
-  } else if (args.length === 2 && ['--ascii', '--check'].includes(args[0]) && !args[1].startsWith('-')) {
+  } else if (args.length === 2 && ['--ascii', '--check', '--area'].includes(args[0]) && !args[1].startsWith('-')) {
     try {
       const { board, start, goal } = parseAsciiMap(readAsciiMap(args[1]));
       if (args[0] === '--check') {
         const route = board.findPath(start, goal);
         console.log(JSON.stringify({ reachable: route !== null, moves: route === null ? null : route.length - 1 }));
+      } else if (args[0] === '--area') {
+        console.log(JSON.stringify({ reachableCells: board.reachableArea(start) }));
       } else {
         console.log(board.renderAscii(start, goal));
       }

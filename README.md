@@ -113,6 +113,16 @@ houver rota). Com um único `B`, são zero movimentos. Um mapa válido sem
 rota é um resultado normal (código 0); mapas inválidos saem com código 2
 sem JSON. O arquivo original permanece intacto.
 
+### Medir a área acessível
+
+Rode `node dist/index.js --area mapa.txt` para contar as células alcançáveis
+a partir de `S` (ou `B`), incluindo o próprio início. A busca anda apenas nas
+quatro direções ortogonais e não modifica o mapa. Por exemplo, para um
+arquivo com `S.G#.`, o resultado é `{"reachableCells":3}`: a parede
+separa a última célula. Mesmo se o objetivo estiver isolado, a contagem
+ainda descreve a área acessível. Use `--check` para testar se o objetivo
+é alcançável e saber o número mínimo de movimentos.
+
 ## Validação e manutenção
 
 Consulte o [guia técnico de validação](docs/GUIA_DE_VALIDACAO.md) antes de alterar o código: ele reúne os comandos, casos de regressão e limites atuais do projeto.
