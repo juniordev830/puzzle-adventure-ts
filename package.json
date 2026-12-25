@@ -1,14 +1,32 @@
 {
   "name": "puzzle-adventure-ts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TypeScript 2D Grid Puzzle Game Engine",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build --silent && cd dist && node --test"
+    "test": "npm run build --silent && cd dist && node --test",
+    "prepack": "npm run build --silent",
+    "test:package": "node --test scripts/package.test.cjs"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "typescript": "^5.0.0"
-  }
+  },
+  "types": "dist/index.d.ts",
+  "bin": {
+    "puzzle-adventure": "dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "src",
+    "docs",
+    "tsconfig.json",
+    ".github/workflows"
+  ],
+  "private": true
 }

@@ -218,3 +218,54 @@ test('terminal help and invalid arguments do not run the demo', () => {
     assert.equal(result.stderr.trim(), usage);
   }
 });
+
+
+test('all 64 wall layouts on a 2x3 board agree with an independent shortest-distance oracle', () => {
+  const width = 2;
+  const height = 3;
+  const count = width * height;
+  const point = (i: number) => ({ x: i % width, y: Math.floor(i / width) });
+  for (let mask = 0; mask < 1 << count; mask++) {
+    const board = new GridBoard(width, height);
+    const blocked = (i: number) => Boolean(mask & (1 << i));
+    for (let i = 0; i < count; i++) {
+      const { x, y } = point(i);
+      if (blocked(i)) board.setObstacle(x, y);
+    }
+    // Floyd-Warshall is independent of the queue and predecessor reconstruction.
+    const distances = Array.from({ length: count }, (_, i) =>
+      Array.from({ length: count }, (_, j) => {
+        if (blocked(i) || blocked(j)) return Infinity;
+        if (i === j) return 0;
+        const a = point(i);
+        const b = point(j);
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1 ? 1 : Infinity;
+      }));
+    for (let k = 0; k < count; k++) {
+      for (let i = 0; i < count; i++) {
+        for (let j = 0; j < count; j++) {
+          distances[i][j] = Math.min(distances[i][j], distances[i][k] + distances[k][j]);
+        }
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      assert.equal(board.reachableArea(point(i)), distances[i].filter(Number.isFinite).length, `mask ${mask}, start ${i}`);
+      for (let j = 0; j < count; j++) {
+        const path = board.findPath(point(i), point(j));
+        const expected = distances[i][j];
+        if (!Number.isFinite(expected)) {
+          assert.equal(path, null);
+        } else {
+          assert.ok(path);
+          assert.equal(path.length, expected + 1);
+          assert.deepEqual(path[0], point(i));
+          assert.deepEqual(path.at(-1), point(j));
+          assert.equal(path.some(p => board.isObstacle(p.x, p.y)), false);
+          for (let k = 1; k < path.length; k++) {
+            assert.equal(Math.abs(path[k].x - path[k - 1].x) + Math.abs(path[k].y - path[k - 1].y), 1);
+          }
+        }
+      }
+    }
+  }
+});

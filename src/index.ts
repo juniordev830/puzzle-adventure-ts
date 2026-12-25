@@ -1,4 +1,5 @@
-import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
+#!/usr/bin/env node
+import { closeSync, constants, fstatSync, openSync, readSync, statSync } from 'node:fs';
 
 const MAX_GRID_CELLS = 1_000_000;
 const MAX_ASCII_CELLS = 10_000;
@@ -171,7 +172,9 @@ function readAsciiMap(path: string): string {
   let used = 0;
   try {
     if (!statSync(path).isFile()) throw new Error('Not a regular file.');
-    const input = openSync(path, 'r');
+    // A regular file can be replaced by a FIFO between stat and open.
+    // Nonblocking open prevents a wait for a writer; fstat checks the actual FD.
+    const input = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
     try {
       if (!fstatSync(input).isFile()) throw new Error('Not a regular file.');
       while (used < buffer.length) {
