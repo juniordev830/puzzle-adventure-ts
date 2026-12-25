@@ -2,7 +2,7 @@
 
 **Navegação** · [Tecnologias](#tecnologias) · [Requisitos](#requisitos) · [Instalação](#instalação) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Projeto de estudo de lógica para puzzles em grade, algoritmos de caminho e validação de mapas usando TypeScript. O estado atual é uma biblioteca de lógica e não um jogo visual completo para navegador.
+Biblioteca e ferramenta de terminal para criar, revisar e validar puzzles em grade. A versão 1.0.1 resolve o caminho mínimo, mede a conectividade e renderiza mapas ASCII localmente. Serve a desenvolvedores de jogos e autores de níveis; não é um jogo visual completo para navegador.
 
 ## Tecnologias
 
@@ -13,8 +13,8 @@ Projeto de estudo de lógica para puzzles em grade, algoritmos de caminho e vali
 
 ## Requisitos
 
-- Node.js e npm
-- Dependências instaladas com npm
+- Node.js 20 ou superior e npm (Node.js 24 recomendado; a CI verifica as versões 20 e 24).
+- Dependências de desenvolvimento instaladas com npm; o pacote compilado não tem dependências de execução.
 
 ## Instalação
 
@@ -28,8 +28,11 @@ npm ci
 # Executar testes
 npm test
 
-# Compilar TypeScript
+# Compilar TypeScript e declarações da biblioteca
 npm run build
+
+# Testar pacote local, CLI e consumo TypeScript isolado
+npm run test:package
 ```
 
 ## Estrutura
@@ -38,7 +41,10 @@ npm run build
 .
 ├── src/
 │   ├── index.ts
-│   └── index.test.ts
+│   ├── index.test.ts
+│   └── ascii-cli.test.ts
+├── scripts/
+│   └── package.test.cjs
 ├── package.json
 ├── package-lock.json
 ├── tsconfig.json
@@ -52,9 +58,9 @@ npm run build
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     subgraph interfaces["Entradas em src/index.ts"]
-      Cli("Terminal<br/>--ascii, --check, --area")
-      Biblioteca("Importação TypeScript<br/>GridBoard")
-      Leitura("Leitura e validação<br/>mapa ASCII local")
+      Cli("Terminal<br/>node dist/index.js ou puzzle-adventure")
+      Biblioteca("Importação JS/TypeScript<br/>GridBoard e Point")
+      Leitura("Leitura limitada<br/>descritor regular + parser ASCII")
     end
     subgraph dominio["Regras em src/index.ts"]
       Grade("Tabuleiro e paredes<br/>GridBoard")
@@ -88,15 +94,27 @@ O [arquivo principal](src/index.ts) reúne a CLI e as regras reutilizáveis. A C
 - Busca de caminhos e validação de conectividade.
 - Testes automatizados para casos válidos e inválidos.
 
-Consulte os módulos em `src/index.ts` para identificar as funções e os tipos exportados atualmente.
+### API pública
 
-## Próximas melhorias
+| API | Contrato |
+| --- | --- |
+| `Point` | Coordenadas inteiras `{ x, y }`, a partir de zero. |
+| `new GridBoard(width, height)` | Dimensões inteiras positivas; máximo de 1.000.000 de células; lança `RangeError` se inválidas. |
+| `board.width / board.height` | Dimensões somente leitura. |
+| `setObstacle(x,y) / clearObstacle(x,y)` | Adiciona/remove uma parede; ignora coordenadas inválidas. |
+| `isValid(x,y) / isObstacle(x,y)` | Booleanos; posição inválida não é considerada obstáculo. |
+| `findPath(start,goal)` | Caminho mínimo ortogonal, incluindo as pontas; `null` para coordenadas fora da grade, bloqueadas ou sem rota. |
+| `reachableArea(start)` | Número de células livres conectadas; 0 para coordenadas fora da grade ou bloqueadas. |
+| `renderAscii(start,goal)` | Mapa textual sem mutação; até 10.000 células; erro para pontas inválidas ou bloqueadas. |
+| `main(showAscii=false)` | Demonstração no terminal; não é necessária para usar o tabuleiro. |
 
-- Documentar a API pública de cada módulo com exemplos de entrada e saída.
-- Adicionar cenários de teste para mapas maiores e casos-limite.
-- Evoluir a lógica para uma interface visual somente quando essa camada for implementada.
+A busca em largura usa ordem direita, esquerda, baixo, cima para desempatar;
+o estado do tabuleiro não muda nas consultas. O custo temporal é O(V) no
+pior caso para V células; os buffers de busca são O(V). Os pontos seguem o
+tipo `Point`: aplicações JavaScript devem converter/validar dados externos
+antes de chamar a API. A CLI já interpreta entradas textuais de forma estrita.
 
-Projeto de portfólio em desenvolvimento.
+Fases planejadas como interface visual ficam fora do escopo desta versão.
 
 ## Edição e análise de mapas
 
@@ -114,6 +132,8 @@ exibem a sintaxe de uso e encerram com código 2, sem executar a demonstração.
 Para visualizar outro tabuleiro em TypeScript, use a API:
 
 ```ts
+import { GridBoard } from './src/index';
+
 const board = new GridBoard(3, 3);
 board.setObstacle(1, 1);
 console.log(board.renderAscii({ x: 0, y: 0 }, { x: 2, y: 2 }));
@@ -148,7 +168,7 @@ Para validar uma fase sem redesenhar o tabuleiro, use
 (`reachable`) e o número mínimo de movimentos (`moves`, ou `null` se não
 houver rota). Com um único `B`, são zero movimentos. Um mapa válido sem
 rota é um resultado normal (código 0); mapas inválidos saem com código 2
-sem JSON. O arquivo original permanece intacto.
+sem JSON. O arquivo original permanece intacto; a CLI não grava arquivos.
 
 ### Medir a área acessível
 
@@ -159,6 +179,73 @@ arquivo com `S.G#.`, o resultado é `{"reachableCells":3}`: a parede
 separa a última célula. Mesmo se o objetivo estiver isolado, a contagem
 ainda descreve a área acessível. Use `--check` para testar se o objetivo
 é alcançável e saber o número mínimo de movimentos.
+
+## Pacote local e rollback
+
+Na cópia de desenvolvimento:
+
+```bash
+npm ci
+npm test
+npm run test:package
+npm pack
+```
+
+O último comando cria `puzzle-adventure-ts-1.0.1.tgz` após compilar, sem publicar
+no npm. Em um diretório consumidor separado (com `package.json`):
+
+```bash
+npm install --ignore-scripts /caminho/puzzle-adventure-ts-1.0.1.tgz
+npx --no-install puzzle-adventure --check mapa.txt
+```
+
+O pacote local fornece o JavaScript executável, as declarações TypeScript e
+material de consulta do código. O teste de empacotamento cria dois arquivos
+com SHA-256 idêntico no mesmo ambiente, instala um deles com npm em modo offline, compila um consumidor TypeScript independente e executa a CLI instalada.
+Para reconstruir e retestar, mantenha uma cópia do repositório com seu
+`package-lock.json`. Para rollback, instale novamente o arquivo validado
+da versão anterior ou reconstrua sua revisão Git específica. Não há migração de dados.
+
+```ts
+import { GridBoard, type Point } from 'puzzle-adventure-ts';
+
+const board = new GridBoard(3, 3);
+const start: Point = { x: 0, y: 0 };
+board.setObstacle(1, 1);
+console.log(board.findPath(start, { x: 2, y: 2 })?.length); // 5 células
+```
+
+**Segurança e privacidade.** O arquivo indicado é lido sem escrita, somente se
+o descritor aberto representar um arquivo regular. Links simbólicos explicitamente
+indicados para arquivos regulares são aceitos. Em POSIX, a abertura não bloqueante
+impede espera por escritor caso uma troca de arquivo resulte em FIFO (pipe nomeado).
+As mensagens de erro não incluem nome do arquivo nem conteúdo. Não há servidor,
+telemetria ou acesso à rede na aplicação. Evite processar um mapa enquanto outro
+programa o modifica: a leitura não oferece uma transação ou snapshot do sistema de arquivos.
+
+**Licença e distribuição.** O repositório não contém licença autoral explícita.
+O manifesto é privado para prevenir publicação acidental; o tarball é para
+validação local do proprietário, não uma autorização de redistribuição comercial.
+As dependências de desenvolvimento fixadas no lockfile são TypeScript 5.9.3
+(Apache-2.0), @types/node 20.19.43 (MIT) e undici-types 6.21.0 (MIT);
+nenhuma é incluída no pacote executável.
+
+### Desempenho medido
+
+Linux x86_64, AMD EPYC 9V74, Node.js 24.24.0; grade aberta quadrada,
+busca entre cantos, um aquecimento por operação e mediana de cinco chamadas
+em processo. Valores observados em milissegundos, não garantias de SLA:
+
+| Células | Caminho mínimo | Área conectada |
+| ---: | ---: | ---: |
+| 100 | 0,066 | 0,073 |
+| 10.000 | 1,336 | 1,227 |
+| 1.000.000 | 24,941 | 23,133 |
+
+A CLI aceita apenas 10.000 células/30.000 bytes; a grade de 1 milhão
+é destinada à biblioteca. Essas medições não incluem leitura de disco nem
+inicialização do processo. Não há interface web, logo testes de navegador
+não são aplicáveis.
 
 ## Validação e manutenção
 
